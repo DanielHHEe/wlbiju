@@ -32,33 +32,57 @@ const create = async (req, res) => {
       return res.status(400).json({ error: 'Itens inválidos' })
     }
 
-    const order = await prisma.order.create({
-      data: {
-        total,
-        frete: frete ?? null,
-        status: 'completed',
-        deliveryStatus: 'in_preparation',
-        arquivado: false,
-        userId,
-        items: {
-          create: items.map(item => ({
-            name: item.name,
-            category: item.category || '',
-            price: item.price,
-            qty: item.qty,
-            imageUrl: item.imageUrl || null,
-            subtotal: item.subtotal,
-          })),
+    // estoque e pedido na mesma transação: se um falhar, nada é gravado
+    const order = await prisma.$transaction(async (tx) => {
+      for (const item of items) {
+        const productId = item.productId || item.id
+        const where = productId ? { id: productId } : { name: item.name }
+        const qty = Number(item.qty)
+
+        // só diminui se houver estoque suficiente (nunca fica negativo)
+        const result = await tx.product.updateMany({
+          where: { ...where, stock: { gte: qty } },
+          data: { stock: { decrement: qty } },
+        })
+
+        if (result.count === 0) {
+          const err = new Error(`Estoque insuficiente para: ${item.name}`)
+          err.code = 'OUT_OF_STOCK'
+          throw err
+        }
+      }
+
+      return tx.order.create({
+        data: {
+          total,
+          frete: frete ?? null,
+          status: 'completed',
+          deliveryStatus: 'in_preparation',
+          arquivado: false,
+          userId,
+          items: {
+            create: items.map(item => ({
+              name: item.name,
+              category: item.category || '',
+              price: item.price,
+              qty: item.qty,
+              imageUrl: item.imageUrl || null,
+              subtotal: item.subtotal,
+            })),
+          },
         },
-      },
-      include: {
-        items: true,
-        user: { select: { id: true, name: true, email: true, telefone: true } },
-      },
+        include: {
+          items: true,
+          user: { select: { id: true, name: true, email: true, telefone: true } },
+        },
+      })
     })
 
     res.status(201).json(order)
   } catch (err) {
+    if (err.code === 'OUT_OF_STOCK') {
+      return res.status(400).json({ error: err.message })
+    }
     console.error(err)
     res.status(500).json({ error: 'Erro ao criar pedido' })
   }
