@@ -16,10 +16,11 @@ const getAll = async (req, res) => {
 
 const create = async (req, res) => {
   try {
-    const { name, price, category, description, stock, imageUrl } = req.body
+    const { name, price, category, description, stock, imageUrl, images } = req.body
     if (!name || !price || !category) {
       return res.status(400).json({ error: 'Preencha os campos obrigatórios.' })
     }
+    const imgs = Array.isArray(images) ? images.filter(Boolean) : []
     const product = await prisma.product.create({
       data: {
         name,
@@ -27,7 +28,8 @@ const create = async (req, res) => {
         category,
         description: description || '',
         stock: parseInt(stock) || 0,
-        imageUrl: imageUrl || null,
+        imageUrl: imageUrl || imgs[0] || null,
+        images: imgs,
       }
     })
     return res.status(201).json(product)
@@ -40,7 +42,8 @@ const create = async (req, res) => {
 const update = async (req, res) => {
   try {
     const { id } = req.params
-    const { name, price, category, description, stock, imageUrl } = req.body
+    const { name, price, category, description, stock, imageUrl, images } = req.body
+    const imgs = Array.isArray(images) ? images.filter(Boolean) : undefined
     const product = await prisma.product.update({
       where: { id },
       data: {
@@ -49,7 +52,8 @@ const update = async (req, res) => {
         category,
         description: description || '',
         stock: parseInt(stock) || 0,
-        imageUrl: imageUrl || null,
+        imageUrl: imageUrl || (imgs && imgs[0]) || null,
+        ...(imgs !== undefined && { images: imgs }),
       }
     })
     return res.json(product)
