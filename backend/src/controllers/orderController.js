@@ -12,7 +12,12 @@ const getAll = async (req, res) => {
       where: { arquivado: false },
       include: {
         items: true,
-        user: { select: { id: true, name: true, email: true, telefone: true } },
+        user: {
+          select: {
+            id: true, name: true, email: true, telefone: true,
+            cep: true, rua: true, numero: true, bairro: true, cidade: true, estado: true,
+          },
+        },
       },
       orderBy: { criadoEm: 'desc' },
     })
@@ -25,7 +30,7 @@ const getAll = async (req, res) => {
 
 const create = async (req, res) => {
   try {
-    const { items, total, frete } = req.body
+    const { items, total, frete, endereco } = req.body
     const userId = req.userId || null
 
     if (!items || !Array.isArray(items) || items.length === 0) {
@@ -60,6 +65,13 @@ const create = async (req, res) => {
           deliveryStatus: 'in_preparation',
           arquivado: false,
           userId,
+          cep: endereco?.cep || null,
+          rua: endereco?.rua || null,
+          numero: endereco?.numero || null,
+          complemento: endereco?.complemento || null,
+          bairro: endereco?.bairro || null,
+          cidade: endereco?.cidade || null,
+          estado: endereco?.estado || null,
           items: {
             create: items.map(item => ({
               name: item.name,
