@@ -43,6 +43,7 @@ export default function Dashboard() {
       value: loading ? '...' : `R$ ${receita.toFixed(2)}`,
       sub: 'Valor total em estoque',
       icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+      featured: true,
     },
     {
       label: 'Pedidos',
@@ -65,64 +66,157 @@ export default function Dashboard() {
     },
   ]
 
-  return (
-    <div style={{ animation: 'fadeUp 0.4s ease both' }}>
-      <style>{`@keyframes fadeUp { from { opacity:0; transform:translateY(16px) } to { opacity:1; transform:translateY(0) } }`}</style>
+  const stockColor = (s) => (s < 5 ? '#dc2626' : s < 10 ? '#d97706' : '#16a34a')
+  const stockBg = (s) => (s < 5 ? '#fef2f2' : s < 10 ? '#fffbeb' : '#f0fdf4')
 
-      <div style={{ marginBottom: '32px' }}>
-        <p style={{ fontSize: '13px', color: '#aaa', marginBottom: '4px' }}>{greeting},</p>
-        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(1.8rem, 3vw, 2.4rem)', fontWeight: 300, color: '#111', letterSpacing: '-0.5px', margin: 0 }}>
+  return (
+    <div style={{ animation: 'fadeUp 0.5s ease both', maxWidth: '1200px' }}>
+      <style>{`
+        @keyframes fadeUp { from { opacity:0; transform:translateY(16px) } to { opacity:1; transform:translateY(0) } }
+
+        .dash-metrics {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+          gap: 18px;
+          margin-bottom: 28px;
+        }
+        .dash-metric {
+          background: #fff;
+          border: 1px solid #efefef;
+          border-radius: 18px;
+          padding: 24px;
+          transition: box-shadow 0.25s ease, transform 0.25s ease;
+        }
+        .dash-metric:hover {
+          box-shadow: 0 12px 34px rgba(0,0,0,0.06);
+          transform: translateY(-2px);
+        }
+        .dash-metric.featured {
+          background: #111;
+          border-color: #111;
+        }
+        .dash-metric.alert { border-color: rgba(220,38,38,0.25); }
+
+        .dash-icon {
+          width: 38px; height: 38px;
+          border-radius: 12px;
+          background: #f5f5f5;
+          display: flex; align-items: center; justify-content: center;
+          flex-shrink: 0;
+        }
+        .dash-metric.featured .dash-icon { background: rgba(255,255,255,0.12); }
+        .dash-metric.alert .dash-icon { background: #fef2f2; }
+
+        .dash-card {
+          background: #fff;
+          border: 1px solid #efefef;
+          border-radius: 18px;
+          padding: 28px;
+          margin-bottom: 28px;
+        }
+
+        .dash-actions {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+          gap: 14px;
+        }
+        .dash-action {
+          display: flex; align-items: center; gap: 14px;
+          padding: 16px 18px;
+          background: #fafafa;
+          border: 1px solid #f0f0f0;
+          border-radius: 14px;
+          cursor: pointer;
+          text-align: left;
+          font-family: var(--font-body);
+          transition: background 0.2s, border-color 0.2s, transform 0.2s;
+        }
+        .dash-action:hover {
+          background: #fff;
+          border-color: #111;
+          transform: translateY(-1px);
+        }
+        .dash-action .arrow { margin-left: auto; color: #ccc; transition: transform 0.2s, color 0.2s; }
+        .dash-action:hover .arrow { transform: translateX(3px); color: #111; }
+
+        .dash-prod {
+          display: flex; align-items: center; gap: 16px;
+          padding: 12px 14px;
+          border-radius: 14px;
+          transition: background 0.2s;
+        }
+        .dash-prod:hover { background: #fafafa; }
+        .dash-prod + .dash-prod { border-top: 1px solid #f6f6f6; }
+
+        .dash-more {
+          background: none; border: none; color: #888;
+          font-size: 13px; cursor: pointer; padding: 14px 0 0;
+          font-family: var(--font-body); text-align: center; width: 100%;
+          transition: color 0.2s;
+        }
+        .dash-more:hover { color: #111; }
+
+        @media (max-width: 640px) {
+          .dash-card { padding: 20px; border-radius: 16px; }
+          .dash-metric { padding: 20px; border-radius: 16px; }
+        }
+      `}</style>
+
+      <div style={{ marginBottom: '36px' }}>
+        <p style={{ fontSize: '13px', color: '#a1a1aa', margin: '0 0 6px', letterSpacing: '0.3px' }}>{greeting},</p>
+        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2rem, 4vw, 2.8rem)', fontWeight: 300, color: '#111', letterSpacing: '-1px', margin: 0, lineHeight: 1.1 }}>
           {admin?.name}
         </h1>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '24px' }}>
-        {metrics.map(({ label, value, sub, icon, alert }) => (
-          <div key={label} style={{ background: '#fff', border: `1px solid ${alert ? 'rgba(229,62,62,0.2)' : '#e8e8e8'}`, borderRadius: '8px', padding: '20px 24px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
-              <span style={{ fontSize: '11px', color: '#aaa', letterSpacing: '0.5px', textTransform: 'uppercase' }}>{label}</span>
-              <svg width="15" height="15" fill="none" stroke={alert ? '#e53e3e' : '#aaa'} strokeWidth="1.5" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d={icon} />
-              </svg>
+      <div className="dash-metrics">
+        {metrics.map(({ label, value, sub, icon, alert, featured }) => (
+          <div key={label} className={`dash-metric${featured ? ' featured' : ''}${alert ? ' alert' : ''}`}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '28px' }}>
+              <span style={{ fontSize: '11px', color: featured ? 'rgba(255,255,255,0.55)' : '#a1a1aa', letterSpacing: '1.2px', textTransform: 'uppercase', fontWeight: 500 }}>{label}</span>
+              <div className="dash-icon">
+                <svg width="17" height="17" fill="none" stroke={featured ? '#fff' : alert ? '#dc2626' : '#666'} strokeWidth="1.5" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d={icon} />
+                </svg>
+              </div>
             </div>
-            <p style={{ fontSize: '28px', fontWeight: 300, color: alert ? '#e53e3e' : '#111', fontFamily: 'var(--font-display)', letterSpacing: '-1px', margin: '0 0 4px' }}>{value}</p>
-            <p style={{ fontSize: '12px', color: '#aaa' }}>{sub}</p>
+            <p style={{
+              fontSize: 'clamp(26px, 3vw, 34px)', fontWeight: 300,
+              color: featured ? '#fff' : alert ? '#dc2626' : '#111',
+              fontFamily: 'var(--font-display)', letterSpacing: '-1.2px',
+              margin: '0 0 6px', lineHeight: 1.1, wordBreak: 'break-word',
+            }}>{value}</p>
+            <p style={{ fontSize: '12px', color: featured ? 'rgba(255,255,255,0.5)' : '#a1a1aa', margin: 0 }}>{sub}</p>
           </div>
         ))}
       </div>
 
-      <div style={{ background: '#fff', border: '1px solid #e8e8e8', borderRadius: '8px', padding: '24px', marginBottom: '24px' }}>
-        <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '20px', fontWeight: 400, color: '#111', margin: '0 0 16px', letterSpacing: '-0.3px' }}>
+      <div className="dash-card">
+        <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '22px', fontWeight: 300, color: '#111', margin: '0 0 20px', letterSpacing: '-0.4px' }}>
           Ações rápidas
         </h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px' }}>
+        <div className="dash-actions">
           {quickActions.map(({ label, desc, to, icon }) => (
-            <button key={to} onClick={() => navigate(to)} style={{
-              display: 'flex', alignItems: 'center', gap: '12px',
-              padding: '16px', background: '#fafafa',
-              border: '1px solid #e8e8e8', borderRadius: '8px',
-              cursor: 'pointer', transition: 'all 0.15s', textAlign: 'left',
-              fontFamily: 'var(--font-body)',
-            }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = '#111'; e.currentTarget.style.background = '#fff' }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = '#e8e8e8'; e.currentTarget.style.background = '#fafafa' }}
-            >
-              <div style={{ width: '36px', height: '36px', borderRadius: '6px', background: '#f4f4f4', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <svg width="16" height="16" fill="none" stroke="#111" strokeWidth="1.5" viewBox="0 0 24 24">
+            <button key={to} className="dash-action" onClick={() => navigate(to)}>
+              <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: '#fff', border: '1px solid #eee', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <svg width="17" height="17" fill="none" stroke="#111" strokeWidth="1.5" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d={icon} />
                 </svg>
               </div>
               <div>
-                <p style={{ fontSize: '13px', fontWeight: 500, color: '#111', margin: '0 0 2px' }}>{label}</p>
-                <p style={{ fontSize: '12px', color: '#aaa', margin: 0 }}>{desc}</p>
+                <p style={{ fontSize: '14px', fontWeight: 500, color: '#111', margin: '0 0 2px' }}>{label}</p>
+                <p style={{ fontSize: '12px', color: '#a1a1aa', margin: 0 }}>{desc}</p>
               </div>
+              <svg className="arrow" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
             </button>
           ))}
         </div>
       </div>
 
-      <div style={{ background: '#fff', border: '1px solid #e8e8e8', borderRadius: '8px', padding: '24px' }}>
-        <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '20px', fontWeight: 400, color: '#111', margin: '0 0 20px', letterSpacing: '-0.3px' }}>
+      <div className="dash-card" style={{ marginBottom: 0 }}>
+        <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '22px', fontWeight: 300, color: '#111', margin: '0 0 16px', letterSpacing: '-0.4px' }}>
           Produtos recentes
         </h2>
         {loading ? (
@@ -135,26 +229,28 @@ export default function Dashboard() {
             <p style={{ fontSize: '14px', color: '#aaa', margin: 0 }}>Nenhum produto ainda</p>
           </div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <div>
             {products.slice(0, 5).map(p => (
-              <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '12px', background: '#fafafa', borderRadius: '8px', border: '1px solid #f4f4f4' }}>
+              <div key={p.id} className="dash-prod">
                 {p.imageUrl ? (
-                  <img src={p.imageUrl} alt={p.name} style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '6px', border: '1px solid #e8e8e8', flexShrink: 0 }} />
+                  <img src={p.imageUrl} alt={p.name} style={{ width: '48px', height: '48px', objectFit: 'cover', borderRadius: '12px', border: '1px solid #f0f0f0', flexShrink: 0 }} />
                 ) : (
-                  <div style={{ width: '40px', height: '40px', borderRadius: '6px', background: '#f4f4f4', border: '1px solid #e8e8e8', flexShrink: 0 }} />
+                  <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#f5f5f5', border: '1px solid #f0f0f0', flexShrink: 0 }} />
                 )}
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ fontSize: '14px', color: '#111', margin: '0 0 2px', fontWeight: 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</p>
-                  <p style={{ fontSize: '12px', color: '#aaa', margin: 0 }}>{p.category}</p>
+                  <p style={{ fontSize: '14px', color: '#111', margin: '0 0 3px', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</p>
+                  <p style={{ fontSize: '12px', color: '#a1a1aa', margin: 0 }}>{p.category}</p>
                 </div>
-                <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                  <p style={{ fontSize: '14px', color: '#111', margin: '0 0 2px', fontWeight: 400 }}>R$ {parseFloat(p.price).toFixed(2)}</p>
-                  <p style={{ fontSize: '12px', margin: 0, color: p.stock < 5 ? '#e53e3e' : p.stock < 10 ? '#f59e0b' : '#22c55e' }}>{p.stock} un.</p>
+                <div style={{ textAlign: 'right', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '5px' }}>
+                  <p style={{ fontSize: '14px', color: '#111', margin: 0, fontWeight: 500 }}>R$ {parseFloat(p.price).toFixed(2)}</p>
+                  <span style={{ fontSize: '11px', fontWeight: 600, padding: '2px 9px', borderRadius: '20px', background: stockBg(p.stock), color: stockColor(p.stock) }}>
+                    {p.stock} un.
+                  </span>
                 </div>
               </div>
             ))}
             {products.length > 5 && (
-              <button onClick={() => navigate('/admin/products')} style={{ background: 'none', border: 'none', color: '#aaa', fontSize: '13px', cursor: 'pointer', padding: '4px', fontFamily: 'var(--font-body)' }}>
+              <button className="dash-more" onClick={() => navigate('/admin/products')}>
                 Ver todos os {products.length} produtos →
               </button>
             )}

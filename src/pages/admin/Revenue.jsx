@@ -125,16 +125,26 @@ export default function Revenue() {
   const chartData = isFiltered ? filteredByMonth : chartDataRaw
 
   return (
-    <div style={{ animation: 'fadeUp 0.4s ease both' }}>
+    <div className="rev-root" style={{ animation: 'fadeUp 0.4s ease both' }}>
       <style>{`
         @keyframes fadeUp { from { opacity:0; transform:translateY(16px) } to { opacity:1; transform:translateY(0) } }
-        .rev-card { background: #fff; border: 1px solid #f1f5f9; padding: 20px 24px; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.04); }
+        .rev-root { min-width: 0; max-width: 100%; }
+        .rev-root > * { min-width: 0; }
+        .rev-card { background: #fff; border: 1px solid #f1f5f9; padding: 20px 24px; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.04); min-width: 0; box-sizing: border-box; }
+        .rev-metrics > * { min-width: 0; }
+        .date-box input { min-width: 0; }
         .clear-btn { background: none; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 12px; font-size: 12px; color: #94a3b8; cursor: pointer; font-family: var(--font-body); transition: all 0.2s; }
         .clear-btn:hover { border-color: #f43f5e; color: #f43f5e; }
         @media (max-width: 640px) {
           .rev-metrics { grid-template-columns: 1fr !important; }
-          .filter-row { flex-direction: column !important; align-items: flex-start !important; }
+          .rev-card { padding: 16px !important; }
+          .rev-metrics { gap: 12px !important; }
+          .filter-row { flex-direction: column !important; align-items: stretch !important; width: 100%; }
+          .date-box { width: 100%; box-sizing: border-box; }
+          .date-box input { flex: 1; width: 100%; font-size: 16px !important; }
           .orders-table-header { display: none !important; }
+          .order-row { grid-template-columns: 1fr auto !important; gap: 4px 12px !important; }
+          .order-row > :nth-child(2), .order-row > :nth-child(4) { text-align: right; }
         }
       `}</style>
 
@@ -184,7 +194,7 @@ export default function Revenue() {
               </div>
 
               <div className="filter-row" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '7px 12px' }}>
+                <div className="date-box" style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '7px 12px' }}>
                   <svg width="12" height="12" fill="none" stroke="#94a3b8" strokeWidth="1.5" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                   </svg>
@@ -281,7 +291,7 @@ export default function Revenue() {
                   ))}
                 </div>
                 {displayedOrders.slice(0, 10).map((order, idx) => (
-                  <div key={order.id} style={{ display: 'grid', gridTemplateColumns: '80px 1fr 1fr 120px', gap: '16px', padding: '11px 0', borderBottom: '1px solid #f8fafc', alignItems: 'center' }}>
+                  <div key={order.id} className="order-row" style={{ display: 'grid', gridTemplateColumns: '80px 1fr 1fr 120px', gap: '16px', padding: '11px 0', borderBottom: '1px solid #f8fafc', alignItems: 'center' }}>
                     <span style={{ fontSize: '12px', color: '#94a3b8', fontFamily: 'monospace', fontWeight: 500 }}>#{String(idx + 1).padStart(4, '0')}</span>
                     <span style={{ fontSize: '13px', color: '#64748b' }}>{new Date(order.criadoEm).toLocaleDateString('pt-BR')}</span>
                     <span style={{ fontSize: '13px', color: '#64748b' }}>{order.itemCount} {order.itemCount === 1 ? 'produto' : 'produtos'}</span>
