@@ -140,8 +140,10 @@ export default function Revenue() {
           .rev-card { padding: 16px !important; }
           .rev-metrics { gap: 12px !important; }
           .filter-row { flex-direction: column !important; align-items: stretch !important; width: 100%; }
-          .date-box { width: 100%; box-sizing: border-box; }
-          .date-box input { flex: 1; width: 100%; font-size: 16px !important; }
+          .rev-root { contain: inline-size; }
+          .date-box { display: grid !important; grid-template-columns: 12px minmax(0, 1fr); width: 100%; box-sizing: border-box; }
+          .date-box input { -webkit-appearance: none; appearance: none; width: 100%; max-width: 100%; min-height: 28px; box-sizing: border-box; text-align: left; font-size: 16px !important; }
+          .date-box input::-webkit-date-and-time-value { text-align: left; }
           .orders-table-header { display: none !important; }
           .order-row { grid-template-columns: 1fr auto !important; gap: 4px 12px !important; }
           .order-row > :nth-child(2), .order-row > :nth-child(4) { text-align: right; }
