@@ -4,7 +4,7 @@ import api from '../../services/api'
 import { supabase } from '../../services/supabase'
 import Toast from '../../components/Toast'
 
-const empty = { name: '', price: '', category: '', description: '', stock: '', imageUrl: '' }
+const empty = { name: '', price: '', category: '', description: '', stock: '', imageUrl: '', pesoGramas: '', altura: '', largura: '', comprimento: '' }
 const categories = [
   'Colares',
   'Brincos',
@@ -133,7 +133,7 @@ export default function Products() {
   }
 
   const handleEdit = (p) => {
-    setForm({ name: p.name, price: p.price, category: p.category, description: p.description, stock: p.stock, imageUrl: p.imageUrl || '' })
+    setForm({ name: p.name, price: p.price, category: p.category, description: p.description, stock: p.stock, imageUrl: p.imageUrl || '', pesoGramas: p.pesoGramas ?? '', altura: p.altura ?? '', largura: p.largura ?? '', comprimento: p.comprimento ?? '' })
     const existentes = p.images && p.images.length ? p.images : (p.imageUrl ? [p.imageUrl] : [])
     setPhotos(existentes.map((url, i) => ({ id: `${p.id}-${i}`, url, preview: url })))
     setEditId(p.id)
@@ -193,6 +193,8 @@ export default function Products() {
         .photo-remove { position: absolute; top: 5px; right: 5px; width: 22px; height: 22px; border-radius: 50%; border: none; background: rgba(0,0,0,0.65); color: #fff; font-size: 15px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; }
         .photo-add { aspect-ratio: 1/1; border: 2px dashed #e0e0e0; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #999; font-size: 11px; cursor: pointer; transition: border-color 0.2s, color 0.2s; }
         .photo-add:hover { border-color: #111; color: #111; }
+        .medidas-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+        @media (max-width: 640px) { .medidas-grid { grid-template-columns: 1fr 1fr; } }
         .products-grid {
           display: grid;
           grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
@@ -354,6 +356,19 @@ export default function Products() {
             </div>
 
             <div style={{ marginBottom: '14px' }}>
+              <p style={{ display: 'block', fontSize: '11px', letterSpacing: '1px', color: '#aaa', textTransform: 'uppercase', marginBottom: '8px', marginTop: 0 }}>Peso e medidas para o frete</p>
+              <div className="medidas-grid">
+                {[['pesoGramas', 'Peso (g)', '100'], ['altura', 'Altura (cm)', '2'], ['largura', 'Largura (cm)', '11'], ['comprimento', 'Compr. (cm)', '16']].map(([campo, rotulo, exemplo]) => (
+                  <div key={campo}>
+                    <label htmlFor={`medida-${campo}`} style={{ display: 'block', fontSize: '12px', color: '#888', marginBottom: '6px' }}>{rotulo}</label>
+                    <input id={`medida-${campo}`} type="number" inputMode="decimal" value={form[campo]} onChange={e => setForm({ ...form, [campo]: e.target.value })} placeholder={exemplo} style={inputStyle} step={campo === 'pesoGramas' ? '1' : '0.1'} min={campo === 'pesoGramas' ? '1' : '0.1'} />
+                  </div>
+                ))}
+              </div>
+              <p style={{ fontSize: '11px', color: '#bbb', margin: '8px 0 0' }}>Use o produto já embalado. Preencha os quatro campos, ou o frete será calculado com uma medida estimada pela categoria.</p>
+            </div>
+
+            <div style={{ marginBottom: '14px' }}>
               <label style={{ display: 'block', fontSize: '11px', letterSpacing: '1px', color: '#aaa', textTransform: 'uppercase', marginBottom: '8px' }}>Descrição</label>
               <textarea value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Descreva o produto..." rows={3} style={{ ...inputStyle, resize: 'vertical' }} />
             </div>
@@ -443,6 +458,9 @@ export default function Products() {
                     }}>
                       {p.name}
                     </p>
+                    {!(p.pesoGramas && p.altura && p.largura && p.comprimento) && (
+                      <p style={{ fontSize: '11px', color: '#b45309', margin: '6px 0 0' }}>Sem peso e medidas</p>
+                    )}
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>

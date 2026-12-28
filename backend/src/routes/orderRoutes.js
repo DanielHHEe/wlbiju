@@ -1,11 +1,12 @@
 const express = require('express')
-const { getAll, create, updateStatus, updateDeliveryStatus, getMyOrders, arquivarOne, arquivarAll, getRevenue } = require('../controllers/orderController')
+const { getAll, create, cotarFrete, updateStatus, updateDeliveryStatus, getMyOrders, arquivarOne, arquivarAll, getRevenue } = require('../controllers/orderController')
 const authMiddleware = require('../middlewares/authMiddleware')
 const userAuthMiddleware = require('../middlewares/userAuthMiddleware')
 const router = express.Router()
 
 // Rotas do usuário logado (cliente)
 router.post('/public', userAuthMiddleware, create)
+router.post('/frete', userAuthMiddleware, cotarFrete)
 router.get('/my-orders', userAuthMiddleware, getMyOrders)
 
 // Rotas protegidas — painel admin

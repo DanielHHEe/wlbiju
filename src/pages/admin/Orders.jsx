@@ -14,6 +14,7 @@ const BORDER = '#ededed'
 const MUTED = '#9b9b9b'
 const SOFT = '#5f5f5f'
 
+const formatCPF = v => String(v).replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4')
 const formatBRL = v => `R$ ${Number(v).toFixed(2).replace('.', ',')}`
 
 function DeliveryDropdown({ value, onChange }) {
@@ -370,7 +371,8 @@ export default function Orders() {
             const extra = order.items.length - previewItems.length
 
             // Endereço salvo no pedido; para pedidos antigos, usa o do cadastro do cliente
-            const endereco = order.rua
+            const retirada = order.freteServico === 'retirada'
+            const endereco = retirada ? null : order.rua
               ? { cep: order.cep, rua: order.rua, numero: order.numero, complemento: order.complemento, bairro: order.bairro, cidade: order.cidade, estado: order.estado }
               : order.user?.rua
                 ? { cep: order.user.cep, rua: order.user.rua, numero: order.user.numero, complemento: null, bairro: order.user.bairro, cidade: order.user.cidade, estado: order.user.estado }
@@ -454,7 +456,10 @@ export default function Orders() {
                     <div>
                       <span style={{ fontSize: '13px', color: MUTED }}>Total</span>
                       {order.frete === 0 && (
-                        <span style={{ fontSize: '12px', color: '#16a34a', marginLeft: '8px' }}>Frete grátis</span>
+                        <span style={{ fontSize: '12px', color: '#16a34a', marginLeft: '8px' }}>{retirada ? 'Retirada na loja' : 'Frete grátis'}</span>
+                      )}
+                      {order.frete > 0 && (
+                        <span style={{ fontSize: '12px', color: MUTED, marginLeft: '8px' }}>Frete {formatBRL(order.frete)}</span>
                       )}
                     </div>
                     <span style={{ fontFamily: 'var(--font-display)', fontSize: '22px', color: '#111', fontWeight: 400, letterSpacing: '-0.5px' }}>
@@ -505,6 +510,24 @@ export default function Orders() {
                       </div>
                     )}
 
+                    {/* Forma de entrega */}
+                    {order.freteNome && (
+                      <div>
+                        <SectionTitle>Forma de entrega</SectionTitle>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                          <span style={{ fontSize: '13px', color: '#111', fontWeight: 500 }}>
+                            {order.freteNome} · {order.frete > 0 ? formatBRL(order.frete) : 'Grátis'}
+                          </span>
+                          {order.fretePrazo && (
+                            <span style={{ fontSize: '13px', color: SOFT }}>Prazo: {order.fretePrazo} {order.fretePrazo === 1 ? 'dia útil' : 'dias úteis'}</span>
+                          )}
+                          {order.cpf && (
+                            <span style={{ fontSize: '13px', color: SOFT }}>CPF para a etiqueta: {formatCPF(order.cpf)}</span>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
                     {/* Endereço de entrega */}
                     <div>
                       <SectionTitle>Endereço de entrega</SectionTitle>
@@ -528,7 +551,7 @@ export default function Orders() {
                           )}
                         </div>
                       ) : (
-                        <p style={{ fontSize: '13px', color: MUTED, margin: 0 }}>Endereço não informado</p>
+                        <p style={{ fontSize: '13px', color: MUTED, margin: 0 }}>{retirada ? 'O cliente vai retirar na loja' : 'Endereço não informado'}</p>
                       )}
                     </div>
 

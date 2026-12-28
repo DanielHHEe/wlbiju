@@ -1,5 +1,6 @@
 const { PrismaClient } = require('@prisma/client')
 const { PrismaPg } = require('@prisma/adapter-pg')
+const { carregarItens, calcularFrete, cpfValido, soNumeros, arredonda, erro } = require('../services/freteService')
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL })
 const prisma = new PrismaClient({ adapter })
@@ -28,30 +29,61 @@ const getAll = async (req, res) => {
   }
 }
 
+// Opções de entrega para o CEP e o carrinho do cliente
+const cotarFrete = async (req, res) => {
+  try {
+    const { cep, items } = req.body
+    const { linhas, subtotal } = await carregarItens(prisma, items)
+    res.json(await calcularFrete({ cep, linhas, subtotal }))
+  } catch (err) {
+    if (err.status) return res.status(err.status).json({ error: err.message })
+    console.error(err)
+    res.status(500).json({ error: 'Erro ao calcular o frete' })
+  }
+}
+
 const create = async (req, res) => {
   try {
-    const { items, total, frete, endereco } = req.body
+    const { items, total, freteServico, endereco } = req.body
     const userId = req.userId || null
 
-    if (!items || !Array.isArray(items) || items.length === 0) {
-      return res.status(400).json({ error: 'Itens inválidos' })
+    // preço, frete e total são calculados aqui, nunca aceitos do navegador
+    const { linhas, subtotal } = await carregarItens(prisma, items)
+    const { opcoes } = await calcularFrete({ cep: endereco?.cep, linhas, subtotal })
+    const opcao = opcoes.find(o => o.id === String(freteServico))
+    if (!opcao) throw erro(409, 'Escolha novamente a forma de entrega.')
+
+    const retirada = opcao.tipo === 'retirada'
+    if (!retirada && !['rua', 'numero', 'bairro', 'cidade', 'estado'].every(c => endereco?.[c])) {
+      throw erro(400, 'Preencha o endereço completo.')
+    }
+
+    // envio pelos Correios exige o CPF de quem recebe (declaração de conteúdo)
+    const cpf = opcao.tipo === 'correios' ? soNumeros(req.body.cpf) : null
+    if (cpf !== null && !cpfValido(cpf)) throw erro(400, 'Informe um CPF válido.')
+
+    const totalFinal = arredonda(subtotal + opcao.preco)
+    if (Math.abs(Number(total) - totalFinal) > 0.009 || !Number.isFinite(Number(total))) {
+      const mudou = linhas.find(l => {
+        const enviado = items.find(i => (i.productId || i.id) === l.product.id)
+        return Math.abs(Number(enviado.price) - l.product.price) > 0.009
+      })
+      throw erro(409, mudou
+        ? `O preço de "${mudou.product.name}" mudou. Remova o produto do carrinho e adicione de novo.`
+        : 'O valor do frete mudou. Confira o novo total antes de confirmar.')
     }
 
     // estoque e pedido na mesma transação: se um falhar, nada é gravado
     const order = await prisma.$transaction(async (tx) => {
-      for (const item of items) {
-        const productId = item.productId || item.id
-        const where = productId ? { id: productId } : { name: item.name }
-        const qty = Number(item.qty)
-
+      for (const { product, qty } of linhas) {
         // só diminui se houver estoque suficiente (nunca fica negativo)
         const result = await tx.product.updateMany({
-          where: { ...where, stock: { gte: qty } },
+          where: { id: product.id, stock: { gte: qty } },
           data: { stock: { decrement: qty } },
         })
 
         if (result.count === 0) {
-          const err = new Error(`Estoque insuficiente para: ${item.name}`)
+          const err = new Error(`Estoque insuficiente para: ${product.name}`)
           err.code = 'OUT_OF_STOCK'
           throw err
         }
@@ -59,27 +91,31 @@ const create = async (req, res) => {
 
       return tx.order.create({
         data: {
-          total,
-          frete: frete ?? null,
+          total: totalFinal,
+          frete: opcao.preco,
+          freteServico: opcao.id,
+          freteNome: opcao.nome,
+          fretePrazo: opcao.prazo,
+          cpf,
           status: 'completed',
           deliveryStatus: 'in_preparation',
           arquivado: false,
           userId,
           cep: endereco?.cep || null,
-          rua: endereco?.rua || null,
-          numero: endereco?.numero || null,
-          complemento: endereco?.complemento || null,
-          bairro: endereco?.bairro || null,
+          rua: retirada ? null : endereco.rua,
+          numero: retirada ? null : endereco.numero,
+          complemento: retirada ? null : endereco.complemento || null,
+          bairro: retirada ? null : endereco.bairro,
           cidade: endereco?.cidade || null,
           estado: endereco?.estado || null,
           items: {
-            create: items.map(item => ({
-              name: item.name,
-              category: item.category || '',
-              price: item.price,
-              qty: item.qty,
-              imageUrl: item.imageUrl || null,
-              subtotal: item.subtotal,
+            create: linhas.map(({ product, qty, subtotal }) => ({
+              name: product.name,
+              category: product.category || '',
+              price: product.price,
+              qty,
+              imageUrl: product.imageUrl || null,
+              subtotal,
             })),
           },
         },
@@ -95,6 +131,7 @@ const create = async (req, res) => {
     if (err.code === 'OUT_OF_STOCK') {
       return res.status(400).json({ error: err.message })
     }
+    if (err.status) return res.status(err.status).json({ error: err.message })
     console.error(err)
     res.status(500).json({ error: 'Erro ao criar pedido' })
   }
@@ -233,6 +270,6 @@ const getRevenue = async (req, res) => {
 }
 
 module.exports = {
-  getAll, create, updateStatus, updateDeliveryStatus,
+  getAll, create, cotarFrete, updateStatus, updateDeliveryStatus,
   getMyOrders, arquivarOne, arquivarAll, getRevenue
 }

@@ -4,6 +4,23 @@ const { PrismaPg } = require('@prisma/adapter-pg')
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL })
 const prisma = new PrismaClient({ adapter })
 
+// Peso (g) e medidas (cm) usados no cálculo do frete; vazio ou inválido vira null
+const parseMedidas = (body) => {
+  const numero = v => {
+    const n = parseFloat(String(v ?? '').replace(',', '.'))
+    return n > 0 ? n : null
+  }
+  const medidas = {}
+  if (body.pesoGramas !== undefined) {
+    const peso = numero(body.pesoGramas)
+    medidas.pesoGramas = peso ? Math.ceil(peso) : null
+  }
+  for (const campo of ['altura', 'largura', 'comprimento']) {
+    if (body[campo] !== undefined) medidas[campo] = numero(body[campo])
+  }
+  return medidas
+}
+
 const getAll = async (req, res) => {
   try {
     const products = await prisma.product.findMany({ orderBy: { createdAt: 'desc' } })
@@ -30,6 +47,7 @@ const create = async (req, res) => {
         stock: parseInt(stock) || 0,
         imageUrl: imageUrl || imgs[0] || null,
         images: imgs,
+        ...parseMedidas(req.body),
       }
     })
     return res.status(201).json(product)
@@ -54,6 +72,7 @@ const update = async (req, res) => {
         stock: parseInt(stock) || 0,
         imageUrl: imageUrl || (imgs && imgs[0]) || null,
         ...(imgs !== undefined && { images: imgs }),
+        ...parseMedidas(req.body),
       }
     })
     return res.json(product)
