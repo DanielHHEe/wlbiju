@@ -23,6 +23,10 @@ model Product {
   stock       Int        @default(0)
   imageUrl    String?
   images      String[]   @default([])
+  pesoGramas  Int?
+  altura      Float?
+  largura     Float?
+  comprimento Float?
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
   favorites   Favorite[]
@@ -61,6 +65,10 @@ model Order {
   items          OrderItem[]
   total          Float
   frete          Float?
+  freteServico   String?
+  freteNome      String?
+  fretePrazo     Int?
+  cpf            String?
   status         String      @default("completed")
   deliveryStatus String      @default("dispatched")
   arquivado      Boolean     @default(false)
