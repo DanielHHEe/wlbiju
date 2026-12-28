@@ -15,6 +15,15 @@ export default function Dashboard() {
   const [products, setProducts] = useState([])
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
+  const [hideRevenue, setHideRevenue] = useState(() => {
+    try { return localStorage.getItem('wlbiju_hide_revenue') === '1' } catch { return false }
+  })
+
+  const toggleRevenue = () => {
+    const next = !hideRevenue
+    setHideRevenue(next)
+    try { localStorage.setItem('wlbiju_hide_revenue', next ? '1' : '0') } catch { /* sem armazenamento */ }
+  }
 
   const hour = new Date().getHours()
   const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite'
@@ -40,7 +49,7 @@ export default function Dashboard() {
   const metrics = [
     {
       label: 'Receita potencial',
-      value: loading ? '...' : `R$ ${receita.toFixed(2)}`,
+      value: hideRevenue ? 'R$ ••••••' : loading ? '...' : `R$ ${receita.toFixed(2)}`,
       sub: 'Valor total em estoque',
       icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
       featured: true,
@@ -106,6 +115,15 @@ export default function Dashboard() {
         }
         .dash-metric.featured .dash-icon { background: rgba(255,255,255,0.12); }
         .dash-metric.alert .dash-icon { background: #fef2f2; }
+
+        .dash-eye {
+          display: flex; align-items: center; justify-content: center;
+          width: 32px; height: 32px; margin: -8px 0;
+          background: none; border: none; border-radius: 8px;
+          color: rgba(255,255,255,0.6); cursor: pointer; flex-shrink: 0;
+          transition: color 0.2s, background 0.2s;
+        }
+        .dash-eye:hover { color: #fff; background: rgba(255,255,255,0.1); }
 
         .dash-card {
           background: #fff;
@@ -173,7 +191,18 @@ export default function Dashboard() {
         {metrics.map(({ label, value, sub, icon, alert, featured }) => (
           <div key={label} className={`dash-metric${featured ? ' featured' : ''}${alert ? ' alert' : ''}`}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '28px' }}>
-              <span style={{ fontSize: '11px', color: featured ? 'rgba(255,255,255,0.55)' : '#a1a1aa', letterSpacing: '1.2px', textTransform: 'uppercase', fontWeight: 500 }}>{label}</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '4px', minWidth: 0 }}>
+                <span style={{ fontSize: '11px', color: featured ? 'rgba(255,255,255,0.55)' : '#a1a1aa', letterSpacing: '1.2px', textTransform: 'uppercase', fontWeight: 500 }}>{label}</span>
+                {featured && (
+                  <button type="button" className="dash-eye" onClick={toggleRevenue} aria-label={hideRevenue ? 'Mostrar valor' : 'Ocultar valor'} title={hideRevenue ? 'Mostrar valor' : 'Ocultar valor'}>
+                    <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+                      <circle cx="12" cy="12" r="3" />
+                      {hideRevenue && <path strokeLinecap="round" d="M4 4l16 16" />}
+                    </svg>
+                  </button>
+                )}
+              </div>
               <div className="dash-icon">
                 <svg width="17" height="17" fill="none" stroke={featured ? '#fff' : alert ? '#dc2626' : '#666'} strokeWidth="1.5" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d={icon} />

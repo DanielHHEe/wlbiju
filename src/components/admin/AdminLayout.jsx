@@ -94,12 +94,12 @@ export default function AdminLayout({ children }) {
         <div style={{ padding: '24px 20px', borderBottom: '1px solid #e8e8e8' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '2px' }}>
             <div style={{ width: '18px', height: '1px', background: '#111' }} />
-            <span style={{ fontSize: '12px', letterSpacing: '3px', color: '#111', textTransform: 'uppercase', fontWeight: 500 }}>
+            <span style={{ fontSize: '16px', letterSpacing: '3px', color: '#111', textTransform: 'uppercase', fontWeight: 500 }}>
               Wlbiju
             </span>
             <div style={{ width: '18px', height: '1px', background: '#111' }} />
           </div>
-          <p style={{ fontSize: '11px', color: '#aaa', marginTop: '4px', letterSpacing: '0.3px' }}>
+          <p style={{ fontSize: '13px', color: '#aaa', marginTop: '4px', letterSpacing: '0.3px' }}>
             Painel administrativo
           </p>
         </div>
