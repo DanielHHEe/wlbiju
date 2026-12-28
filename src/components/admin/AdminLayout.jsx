@@ -145,7 +145,7 @@ export default function AdminLayout({ children }) {
         </div>
       </aside>
 
-      <div className="main-content" style={{ marginLeft: '240px', flex: 1, display: 'flex', flexDirection: 'column' }}>
+      <div className="main-content" style={{ marginLeft: '240px', flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <header style={{
           height: '56px', background: '#fff', borderBottom: '1px solid #e8e8e8',
           display: 'flex', alignItems: 'center', padding: '0 24px',
