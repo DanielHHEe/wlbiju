@@ -3,7 +3,7 @@
 // Opcional: LOJA_RETIRADA_ENDERECO (endereço mostrado na retirada na loja)
 
 const FRETE_GRATIS_MINIMO = 69.9 // só para Imperatriz - MA
-const SERVICOS = '1,2,17' // PAC, SEDEX e Mini Envios
+const SERVICOS = '1,2,3,17' // PAC, SEDEX, Jadlog e Mini Envios
 const CACHE_MS = 10 * 60 * 1000
 
 // Usado só quando o produto ainda não tem peso e medidas cadastrados (g e cm, já embalado)
