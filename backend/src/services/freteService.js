@@ -129,7 +129,7 @@ const cotarSuperFrete = async (cep, linhas) => {
     .filter(s => !s.error && !s.has_error && Number(s.price) > 0)
     .map(s => ({
       id: String(s.id),
-      nome: s.name,
+      nome: String(s.id) === '3' ? 'Jadlog' : s.name,
       preco: arredonda(Number(s.price)),
       prazo: Number.isFinite(Number(s.delivery_time)) ? Number(s.delivery_time) : null,
       tipo: 'correios',
